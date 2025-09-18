@@ -6,6 +6,7 @@ const express = require('express');
 const chalk = require('chalk');
 const cors = require('cors');
 const helmet = require('helmet');
+const client = require('prom-client');
 
 // Import custom modules
 const keys = require('./config/keys');
@@ -15,6 +16,9 @@ const setupDB = require('./utils/db');
 
 // Destructure port from keys configuration
 const { port } = keys;
+
+const collectDefaultMetrics = client.collectDefaultMetrics;
+collectDefaultMetrics({ timeout: 5000 });
 
 // Initialize the Express application
 const app = express();
@@ -42,6 +46,12 @@ require('./config/passport')(app);
 
 // Use the defined routes for handling requests
 app.use(routes);
+
+// Create a route to expose metrics
+app.get('/metrics', async (req, res) => {
+  res.setHeader('Content-Type', client.register.contentType);
+  res.end(await client.register.metrics());
+});
 
 // Start the server and listen on the specified port
 const server = app.listen(port, '0.0.0.0', () => {
